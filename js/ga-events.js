@@ -33,7 +33,7 @@
       fire('whatsapp_click', { link_url: href, link_text: text, page: page });
       return;
     }
-    if (href.indexOf('etea.edu.pk') !== -1 || href.indexOf('nts.org.pk') !== -1) {
+    if (href.indexOf('etea.edu.pk') !== -1 || href.indexOf('nts.org.pk') !== -1 || href.indexOf('kppsc.gov.pk') !== -1) {
       fire('apply_click', { link_url: href, link_text: text, page: page });
       return;
     }
@@ -49,4 +49,23 @@
       }
     }
   }, false);
+
+  /* Lecture videos are embedded YouTube iframes (youtube-nocookie.com/embed/…),
+     not links, so the click handler above never sees a play. When the visitor
+     clicks into the player the window blurs and the iframe becomes the active
+     element — count that once per video as lecture_video_click. */
+  var countedEmbeds = {};
+  window.addEventListener('blur', function () {
+    var el = document.activeElement;
+    if (!el || el.tagName !== 'IFRAME') return;
+    var src = el.getAttribute('src') || '';
+    var m = src.match(/youtube(?:-nocookie)?\.com\/embed\/([\w-]+)/);
+    if (!m || countedEmbeds[m[1]]) return;
+    countedEmbeds[m[1]] = true;
+    fire('lecture_video_click', {
+      link_url: 'https://www.youtube.com/watch?v=' + m[1],
+      link_text: (el.getAttribute('title') || 'YouTube video').slice(0, 80),
+      page: path.split('/').pop() || 'index.html'
+    });
+  });
 })();
